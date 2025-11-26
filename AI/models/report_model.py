@@ -192,7 +192,6 @@ def _safe_analyze_intent(text: str) -> Dict[str, Any] | None:
     except Exception as e:
         logger.warning(f"KoBERT intent analysis failed: {e}")
         return None
-
 def _get_openai_chat():
     global _OPENAI_CHAT
     if _OPENAI_CHAT is not None:
@@ -203,7 +202,7 @@ def _get_openai_chat():
         if _OPENAI_CHAT is not None:
             return _OPENAI_CHAT
         model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-        base_url = os.environ.get("OPENAI_API_BASE", "https://gms.ssafy.io/gmsapi/api.openai.com/v1")
+        base_url = os.environ.get("OPENAI_API_BASE") or os.getenv("GMS_BASE_URL")
         try:
             use_init = os.getenv("USE_INIT_CHAT_MODEL", "false").lower() == "true"
             if use_init and 'init_chat_model' in globals() and callable(init_chat_model):  # type: ignore

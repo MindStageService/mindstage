@@ -31,8 +31,8 @@ logging.getLogger("transformers.tokenization_utils_base").setLevel(logging.WARNI
 # GMS API 게이트웨이용 자격 증명과 기본 URL 정규화
 if os.getenv("GMS_KEY") and not os.getenv("OPENAI_API_KEY"):
     os.environ["OPENAI_API_KEY"] = os.environ["GMS_KEY"]
-if not os.getenv("OPENAI_API_BASE"):
-    os.environ["OPENAI_API_BASE"] = "https://gms.ssafy.io/gmsapi/api.openai.com/v1"
+if not os.getenv("OPENAI_API_BASE") and os.getenv("GMS_BASE_URL"):
+    os.environ["OPENAI_API_BASE"] = os.getenv("GMS_BASE_URL")
 
 def _korean_ratio(text: str) -> float:
     """주어진 텍스트에서 한글 비율을 대략 계산한다."""
@@ -575,7 +575,7 @@ def _get_openai_llm():
         if OpenAI is None:
             logger.warning("Legacy OpenAI LLM class unavailable; prefer chat model path")
             return None
-        openai_api_base = os.environ.get("OPENAI_API_BASE", "https://gms.ssafy.io/gmsapi/api.openai.com/v1")
+        openai_api_base = os.environ.get("OPENAI_API_BASE") or os.getenv("GMS_BASE_URL")
         _OPENAI_LLM = OpenAI(openai_api_base=openai_api_base)
         logger.info(f"Initialized legacy OpenAI LLM with base URL {openai_api_base} in {time.perf_counter() - t0:.3f}s")
         return _OPENAI_LLM
@@ -595,7 +595,7 @@ def _get_openai_chat():
         if _OPENAI_CHAT is not None:
             return _OPENAI_CHAT
         model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-        base_url = os.environ.get("OPENAI_API_BASE", "https://gms.ssafy.io/gmsapi/api.openai.com/v1")
+        base_url = os.environ.get("OPENAI_API_BASE") or os.getenv("GMS_BASE_URL")
         t0 = time.perf_counter()
         try:
             # 명시적으로 init_chat_model을 사용하지 않는 한 ChatOpenAI 경로를 우선 사용
@@ -637,7 +637,7 @@ def _chat_completion_via_gms(messages: List[Dict[str, str]]) -> str:
     api_key = os.getenv("OPENAI_API_KEY") or os.getenv("GMS_KEY")
     if not api_key:
         raise RuntimeError("GMS/OpenAI API key not configured")
-    base_url = os.environ.get("OPENAI_API_BASE", "https://gms.ssafy.io/gmsapi/api.openai.com/v1")
+    base_url = os.environ.get("OPENAI_API_BASE") or os.getenv("GMS_BASE_URL")
     model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
     url = f"{base_url}/chat/completions"
     t0 = time.perf_counter()

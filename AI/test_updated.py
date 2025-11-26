@@ -61,8 +61,11 @@ STRICT_PRESIGNED_URL_ERRORS = os.getenv("STRICT_PRESIGNED_URL_ERRORS", "false").
 
 # OpenAI 호환 엔드포인트용 GMS API 기본 URL 구성
 # 인증을 위해 GMS_KEY(=OPENAI_API_KEY)가 필수
-GMS_BASE_URL = os.getenv("GMS_BASE_URL", "https://gms.ssafy.io/gmsapi/api.openai.com/v1")
-os.environ["OPENAI_API_BASE"] = GMS_BASE_URL
+GMS_BASE_URL = os.getenv("GMS_BASE_URL")
+if GMS_BASE_URL:
+    os.environ["OPENAI_API_BASE"] = GMS_BASE_URL
+else:
+    logger.warning("GMS_BASE_URL not set; OpenAI API calls may fail.")
 
 # 자격 증명 정규화: GMS_KEY가 있다면 OPENAI_API_KEY도 동일하게 설정
 if os.getenv("GMS_KEY") and not os.getenv("OPENAI_API_KEY"):
@@ -296,7 +299,12 @@ async def text_to_speech(text: str, lang: str = 'en', talker: int = 0) -> str:
             return temp_file
         # GMS TTS API 호출
         GMS_KEY = os.getenv("GMS_KEY") or os.getenv("OPENAI_API_KEY")
-        TTS_API_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/audio/speech"
+        base_url = os.getenv("GMS_BASE_URL")
+        if not base_url:
+             logger.error("GMS_BASE_URL environment variable is missing for TTS")
+             raise HTTPException(status_code=500, detail="Server configuration error: GMS_BASE_URL not set")
+        
+        TTS_API_URL = f"{base_url}/audio/speech"
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {GMS_KEY}"
